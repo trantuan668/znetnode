@@ -3,7 +3,7 @@ package core
 import (
 	"fmt"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
 )
 
 func (v *V2Core) AddNode(tag string, info *panel.NodeInfo) error {

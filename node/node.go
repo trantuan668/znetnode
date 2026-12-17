@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
-	"github.com/ZicBoard/ZicNode/conf"
-	"github.com/ZicBoard/ZicNode/core"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
+	"github.com/trantuan668/znetnode/conf"
+	"github.com/trantuan668/znetnode/core"
 	log "github.com/sirupsen/logrus"
 )
 

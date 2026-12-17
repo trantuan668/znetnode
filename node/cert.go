@@ -23,8 +23,8 @@ import (
 	"strings"
 	"time"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
-	"github.com/ZicBoard/ZicNode/common/reload"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
+	"github.com/trantuan668/znetnode/common/reload"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -424,7 +424,7 @@ func certPublicKeySHA256(cert *x509.Certificate) string {
 }
 
 func (c *Controller) certMetadataPath() string {
-	return filepath.Join("/etc/zicnode", fmt.Sprintf("node-%d.certmeta.json", c.info.Id))
+	return filepath.Join("/etc/znetnode", fmt.Sprintf("node-%d.certmeta.json", c.info.Id))
 }
 
 func (c *Controller) writeCertMetadata(meta *certMetadata) error {

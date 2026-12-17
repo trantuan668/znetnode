@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
 	log "github.com/sirupsen/logrus"
 )
 

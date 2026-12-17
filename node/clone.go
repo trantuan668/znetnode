@@ -1,6 +1,6 @@
 package node
 
-import panel "github.com/ZicBoard/ZicNode/api/zicboard"
+import panel "github.com/trantuan668/znetnode/api/zicboard"
 
 func cloneNodeInfo(info *panel.NodeInfo) *panel.NodeInfo {
 	if info == nil {

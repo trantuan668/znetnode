@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
-	"github.com/ZicBoard/ZicNode/common/format"
-	"github.com/ZicBoard/ZicNode/common/rate"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
+	"github.com/trantuan668/znetnode/common/format"
+	"github.com/trantuan668/znetnode/common/rate"
 )
 
 const (

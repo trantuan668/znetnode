@@ -8,7 +8,7 @@ import (
 
 var (
 	version  = "TempVersion" //use ldflags replace
-	codename = "ZicNode"
+	codename = "ZNetNode"
 	intro    = "A ZicBoard backend based on modified xray-core"
 )
 

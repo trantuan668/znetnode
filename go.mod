@@ -1,4 +1,4 @@
-module github.com/ZicBoard/ZicNode
+module github.com/trantuan668/znetnode
 
 go 1.26.1
 

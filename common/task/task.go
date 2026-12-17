@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ZicBoard/ZicNode/common/reload"
+	"github.com/trantuan668/znetnode/common/reload"
 	log "github.com/sirupsen/logrus"
 )
 

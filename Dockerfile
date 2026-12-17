@@ -4,14 +4,14 @@ WORKDIR /app
 COPY . .
 ENV CGO_ENABLED=0
 RUN GOEXPERIMENT=jsonv2 go mod download
-RUN GOEXPERIMENT=jsonv2 go build -v -o zicnode
+RUN GOEXPERIMENT=jsonv2 go build -v -o znetnode
 
 # Release
 FROM  alpine
 # 安装必要的工具包
 RUN  apk --update --no-cache add tzdata ca-certificates \
     && cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
-RUN mkdir /etc/zicnode/
-COPY --from=builder /app/zicnode /usr/local/bin
+RUN mkdir /etc/znetnode/
+COPY --from=builder /app/znetnode /usr/local/bin
 
-ENTRYPOINT [ "zicnode", "server", "--config", "/etc/zicnode/config.json"]
+ENTRYPOINT [ "znetnode", "server", "--config", "/etc/znetnode/config.json"]

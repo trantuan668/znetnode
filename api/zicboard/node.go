@@ -806,7 +806,7 @@ func (c *Client) GetNodeInfo(ctx context.Context) (node *NodeInfo, err error) {
 		return nil, fmt.Errorf("missing base_config from ZicBoard")
 	}
 	if cm.BaseConfig.Panel != "zicboard" {
-		return nil, fmt.Errorf("unsupported panel %q: ZicNode only connects to ZicBoard", cm.BaseConfig.Panel)
+		return nil, fmt.Errorf("unsupported panel %q: ZNetNode only connects to ZicBoard", cm.BaseConfig.Panel)
 	}
 	if cm.BaseConfig.NodeType != "zicnode" {
 		return nil, fmt.Errorf("unsupported node type %q: expected zicnode", cm.BaseConfig.NodeType)
@@ -827,10 +827,10 @@ func (c *Client) GetNodeInfo(ctx context.Context) (node *NodeInfo, err error) {
 	cf := cm.TlsSettings.CertFile
 	kf := cm.TlsSettings.KeyFile
 	if cf == "" {
-		cf = filepath.Join("/etc/zicnode/", "node-"+strconv.Itoa(c.NodeId)+".cer")
+		cf = filepath.Join("/etc/znetnode/", "node-"+strconv.Itoa(c.NodeId)+".cer")
 	}
 	if kf == "" {
-		kf = filepath.Join("/etc/zicnode/", "node-"+strconv.Itoa(c.NodeId)+".key")
+		kf = filepath.Join("/etc/znetnode/", "node-"+strconv.Itoa(c.NodeId)+".key")
 	}
 	cm.CertInfo = &CertInfo{
 		CertMode:         certMode,
@@ -942,18 +942,18 @@ func (c CommonNode) EffectiveSecurity() int {
 		return None
 	}
 	if c.Tls == Reality {
-		if zicnodeProtocolAllowsReality(protocol) {
+		if znetnodeProtocolAllowsReality(protocol) {
 			return Reality
 		}
 		return Tls
 	}
-	if zicnodeProtocolUsesNormalTLS(protocol) {
+	if znetnodeProtocolUsesNormalTLS(protocol) {
 		return Tls
 	}
 	return c.Tls
 }
 
-func zicnodeProtocolUsesNormalTLS(protocol string) bool {
+func znetnodeProtocolUsesNormalTLS(protocol string) bool {
 	switch strings.ToLower(strings.TrimSpace(protocol)) {
 	case "trojan", "hysteria", "hysteria2", "tuic", "anytls":
 		return true
@@ -962,7 +962,7 @@ func zicnodeProtocolUsesNormalTLS(protocol string) bool {
 	}
 }
 
-func zicnodeProtocolAllowsReality(protocol string) bool {
+func znetnodeProtocolAllowsReality(protocol string) bool {
 	switch strings.ToLower(strings.TrimSpace(protocol)) {
 	case "vless", "anytls":
 		return true

@@ -59,7 +59,7 @@ func (m *LinkManager) CloseAll(reason string, fields log.Fields) int {
 
 	if closed > 0 {
 		logFields := cloneLogFields(fields)
-		logFields["event"] = "zicnode_disconnect"
+		logFields["event"] = "znetnode_disconnect"
 		logFields["reason"] = reason
 		logFields["action"] = "close_managed_links"
 		logFields["closed_links"] = closed

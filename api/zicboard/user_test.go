@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ZicBoard/ZicNode/conf"
+	"github.com/trantuan668/znetnode/conf"
 )
 
 func TestReportCertStatusReturnsHTTPError(t *testing.T) {

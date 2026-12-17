@@ -1,0 +1,19 @@
+ZNetNode
+Copyright (c) 2026 trantuan668 (https://github.com/trantuan668/znetnode)
+
+This project is a derivative work of ZicNode
+(https://github.com/kutycma/zicnode), licensed under the Mozilla Public
+License 2.0 (MPL-2.0). See LICENSE for the full license text.
+
+Modifications made in this repository relative to the upstream project:
+- Rebrand: ZicNode -> ZNetNode (binary/CLI name, systemd service name,
+  default config/runtime paths under /etc/znetnode, log event names).
+- Go module path: github.com/trantuan668/znetnode
+- Build/packaging targets and release asset names for this repository.
+
+Wire compatibility is intentionally preserved: the panel API contract
+(node_type=zicnode, /api/v3/server/config, /api/v3/server/UniProxy/*)
+is unchanged so the node keeps working with ZicBoard panels.
+
+Per MPL-2.0, source files modified here remain available under MPL-2.0
+in this repository.

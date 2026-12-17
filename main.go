@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/ZicBoard/ZicNode/cmd"
+	"github.com/trantuan668/znetnode/cmd"
 )
 
 func main() {

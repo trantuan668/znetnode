@@ -21,8 +21,8 @@ import (
 	"github.com/go-acme/lego/v4/providers/dns"
 	"github.com/go-acme/lego/v4/registration"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
-	"github.com/ZicBoard/ZicNode/common/file"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
+	"github.com/trantuan668/znetnode/common/file"
 	"github.com/go-acme/lego/v4/certcrypto"
 	"github.com/go-acme/lego/v4/lego"
 )

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ZicBoard/ZicNode/common/reload"
+	"github.com/trantuan668/znetnode/common/reload"
 )
 
 func TestTaskTimeoutDoesNotRequestReload(t *testing.T) {

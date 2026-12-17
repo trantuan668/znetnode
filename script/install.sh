@@ -7,7 +7,7 @@ yellow='\033[0;33m'
 plain='\033[0m'
 
 cur_dir=$(pwd)
-repo="kutycma/zicnode"
+repo="trantuan668/znetnode"
 
 # check root
 [[ $EUID -ne 0 ]] && echo -e "${red}Lỗi:${plain} Bắt buộc phải sử dụng người dùng root để chạy script này!\n" && exit 1
@@ -200,18 +200,18 @@ install_base() {
 
 # 0: running, 1: not running, 2: not installed
 check_status() {
-    if [[ ! -f /usr/local/zicnode/zicnode ]]; then
+    if [[ ! -f /usr/local/znetnode/znetnode ]]; then
         return 2
     fi
     if [[ x"${release}" == x"alpine" ]]; then
-        temp=$(service zicnode status | awk '{print $3}')
+        temp=$(service znetnode status | awk '{print $3}')
         if [[ x"${temp}" == x"started" ]]; then
             return 0
         else
             return 1
         fi
     else
-        temp=$(systemctl status zicnode | grep Active | awk '{print $3}' | cut -d "(" -f2 | cut -d ")" -f1)
+        temp=$(systemctl status znetnode | grep Active | awk '{print $3}' | cut -d "(" -f2 | cut -d ")" -f1)
         if [[ x"${temp}" == x"running" ]]; then
             return 0
         else
@@ -220,13 +220,13 @@ check_status() {
     fi
 }
 
-generate_zicnode_config() {
+generate_znetnode_config() {
         local api_host="$1"
         local node_id="$2"
         local api_key="$3"
 
-        mkdir -p /etc/zicnode >/dev/null 2>&1
-        cat > /etc/zicnode/config.json <<EOF
+        mkdir -p /etc/znetnode >/dev/null 2>&1
+        cat > /etc/znetnode/config.json <<EOF
 {
     "Log": {
         "Level": "error",
@@ -243,87 +243,87 @@ generate_zicnode_config() {
     ]
 }
 EOF
-        echo -e "${green}Đã tạo xong tệp cấu hình ZicNode, đang khởi động lại dịch vụ...${plain}"
+        echo -e "${green}Đã tạo xong tệp cấu hình ZNetNode, đang khởi động lại dịch vụ...${plain}"
         if [[ x"${release}" == x"alpine" ]]; then
-            service zicnode restart
+            service znetnode restart
         else
-            systemctl restart zicnode
+            systemctl restart znetnode
         fi
         sleep 2
         check_status
         echo -e ""
         if [[ $? == 0 ]]; then
-            echo -e "${green}zicnode khởi động lại thành công${plain}"
+            echo -e "${green}znetnode khởi động lại thành công${plain}"
         else
-            echo -e "${red}zicnode có thể đã khởi động thất bại, vui lòng sử dụng lệnh 'zicnode log' để kiểm tra nhật ký lỗi${plain}"
+            echo -e "${red}znetnode có thể đã khởi động thất bại, vui lòng sử dụng lệnh 'znetnode log' để kiểm tra nhật ký lỗi${plain}"
         fi
 }
 
-install_zicnode() {
+install_znetnode() {
     local version_param="$1"
-    if [[ -e /usr/local/zicnode/ ]]; then
-        rm -rf /usr/local/zicnode/
+    if [[ -e /usr/local/znetnode/ ]]; then
+        rm -rf /usr/local/znetnode/
     fi
 
-    mkdir /usr/local/zicnode/ -p
-    cd /usr/local/zicnode/
+    mkdir /usr/local/znetnode/ -p
+    cd /usr/local/znetnode/
 
     if  [[ -z "$version_param" ]] ; then
         last_version=$(curl -Ls "https://api.github.com/repos/${repo}/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
         if [[ ! -n "$last_version" ]]; then
-            echo -e "${red}Phát hiện phiên bản zicnode thất bại: repo ${repo} chưa có GitHub Release mới nhất hoặc GitHub API đang giới hạn. Vui lòng tạo release hoặc chỉ định phiên bản cài đặt thủ công.${plain}"
+            echo -e "${red}Phát hiện phiên bản znetnode thất bại: repo ${repo} chưa có GitHub Release mới nhất hoặc GitHub API đang giới hạn. Vui lòng tạo release hoặc chỉ định phiên bản cài đặt thủ công.${plain}"
             exit 1
         fi
         echo -e "${green}Phát hiện phiên bản mới nhất: ${last_version}, bắt đầu cài đặt...${plain}"
-        url="https://github.com/${repo}/releases/download/${last_version}/zicnode-linux-${arch}.zip"
-        curl -fsL "$url" | pv -s 30M -W -N "Tiến trình tải" > /usr/local/zicnode/zicnode-linux.zip
+        url="https://github.com/${repo}/releases/download/${last_version}/znetnode-linux-${arch}.zip"
+        curl -fsL "$url" | pv -s 30M -W -N "Tiến trình tải" > /usr/local/znetnode/znetnode-linux.zip
         if [[ $? -ne 0 ]]; then
-            echo -e "${red}Tải xuống zicnode thất bại, vui lòng đảm bảo máy chủ của bạn có thể tải xuống tệp tin từ GitHub${plain}"
+            echo -e "${red}Tải xuống znetnode thất bại, vui lòng đảm bảo máy chủ của bạn có thể tải xuống tệp tin từ GitHub${plain}"
             exit 1
         fi
     else
     last_version=$version_param
-        url="https://github.com/${repo}/releases/download/${last_version}/zicnode-linux-${arch}.zip"
-        curl -fsL "$url" | pv -s 30M -W -N "Tiến trình tải" > /usr/local/zicnode/zicnode-linux.zip
+        url="https://github.com/${repo}/releases/download/${last_version}/znetnode-linux-${arch}.zip"
+        curl -fsL "$url" | pv -s 30M -W -N "Tiến trình tải" > /usr/local/znetnode/znetnode-linux.zip
         if [[ $? -ne 0 ]]; then
-            echo -e "${red}Tải xuống zicnode phiên bản $1 thất bại, vui lòng đảm bảo phiên bản này tồn tại${plain}"
+            echo -e "${red}Tải xuống znetnode phiên bản $1 thất bại, vui lòng đảm bảo phiên bản này tồn tại${plain}"
             exit 1
         fi
     fi
 
-    unzip zicnode-linux.zip
-    rm zicnode-linux.zip -f
-    chmod +x zicnode
-    mkdir /etc/zicnode/ -p
-    cp geoip.dat /etc/zicnode/
-    cp geosite.dat /etc/zicnode/
+    unzip znetnode-linux.zip
+    rm znetnode-linux.zip -f
+    chmod +x znetnode
+    mkdir /etc/znetnode/ -p
+    cp geoip.dat /etc/znetnode/
+    cp geosite.dat /etc/znetnode/
     if [[ x"${release}" == x"alpine" ]]; then
-        rm /etc/init.d/zicnode -f
-        cat <<EOF > /etc/init.d/zicnode
+        rm /etc/init.d/znetnode -f
+        cat <<EOF > /etc/init.d/znetnode
 #!/sbin/openrc-run
 
-name="zicnode"
-description="zicnode"
+name="znetnode"
+description="znetnode"
 
-command="/usr/local/zicnode/zicnode"
+command="/usr/local/znetnode/znetnode"
 command_args="server"
 command_user="root"
 
-pidfile="/run/zicnode.pid"
+pidfile="/run/znetnode.pid"
 command_background="yes"
 
 depend() {
         need net
 }
 EOF
-        chmod +x /etc/init.d/zicnode
-        rc-update add zicnode default
-        echo -e "${green}zicnode ${last_version}${plain} đã cài đặt hoàn tất, đã thiết lập tự khởi động cùng hệ thống"
+        chmod +x /etc/init.d/znetnode
+        rc-update add znetnode default
+        echo -e "${green}znetnode ${last_version}${plain} đã cài đặt hoàn tất, đã thiết lập tự khởi động cùng hệ thống"
     else
-        rm /etc/systemd/system/zicnode.service -f
-        cat <<EOF > /etc/systemd/system/zicnode.service
+        rm /etc/systemd/system/znetnode.service -f
+        cat <<EOF > /etc/systemd/system/znetnode.service
 [Unit]
-Description=zicnode Service
+Description=znetnode Service
 After=network.target nss-lookup.target
 Wants=network.target
 StartLimitIntervalSec=0
@@ -336,8 +336,8 @@ LimitAS=infinity
 LimitRSS=infinity
 LimitCORE=infinity
 LimitNOFILE=999999
-WorkingDirectory=/usr/local/zicnode/
-ExecStart=/usr/local/zicnode/zicnode server --config /etc/zicnode/config.json
+WorkingDirectory=/usr/local/znetnode/
+ExecStart=/usr/local/znetnode/znetnode server --config /etc/znetnode/config.json
 Restart=always
 RestartSec=3
 TimeoutStopSec=30
@@ -346,67 +346,67 @@ TimeoutStopSec=30
 WantedBy=multi-user.target
 EOF
         systemctl daemon-reload
-        systemctl stop zicnode
-        systemctl enable zicnode
-        echo -e "${green}zicnode ${last_version}${plain} đã cài đặt hoàn tất, đã thiết lập tự khởi động cùng hệ thống"
+        systemctl stop znetnode
+        systemctl enable znetnode
+        echo -e "${green}znetnode ${last_version}${plain} đã cài đặt hoàn tất, đã thiết lập tự khởi động cùng hệ thống"
     fi
 
-    if [[ ! -f /etc/zicnode/config.json ]]; then
+    if [[ ! -f /etc/znetnode/config.json ]]; then
         # Nếu các tham số đầy đủ được truyền qua CLI, cấu hình sẽ được tạo trực tiếp và bỏ qua tương tác
         if [[ -n "$API_HOST_ARG" && -n "$NODE_ID_ARG" && -n "$API_KEY_ARG" ]]; then
-            generate_zicnode_config "$API_HOST_ARG" "$NODE_ID_ARG" "$API_KEY_ARG"
-            echo -e "${green}Đã tạo tệp /etc/zicnode/config.json dựa trên các tham số được cung cấp${plain}"
+            generate_znetnode_config "$API_HOST_ARG" "$NODE_ID_ARG" "$API_KEY_ARG"
+            echo -e "${green}Đã tạo tệp /etc/znetnode/config.json dựa trên các tham số được cung cấp${plain}"
             first_install=false
         else
-            cp config.json /etc/zicnode/
+            cp config.json /etc/znetnode/
             first_install=true
         fi
     else
         if [[ x"${release}" == x"alpine" ]]; then
-            service zicnode start
+            service znetnode start
         else
-            systemctl start zicnode
+            systemctl start znetnode
         fi
         sleep 2
         check_status
         echo -e ""
         if [[ $? == 0 ]]; then
-            echo -e "${green}zicnode khởi động lại thành công${plain}"
+            echo -e "${green}znetnode khởi động lại thành công${plain}"
         else
-            echo -e "${red}zicnode có thể đã khởi động thất bại, vui lòng dùng 'zicnode log' để xem chi tiết nhật ký lỗi${plain}"
+            echo -e "${red}znetnode có thể đã khởi động thất bại, vui lòng dùng 'znetnode log' để xem chi tiết nhật ký lỗi${plain}"
         fi
         first_install=false
     fi
 
 
-    curl -o /usr/bin/zicnode -Ls https://raw.githubusercontent.com/${repo}/main/script/zicnode.sh
-    chmod +x /usr/bin/zicnode
+    curl -o /usr/bin/znetnode -Ls https://raw.githubusercontent.com/${repo}/main/script/znetnode.sh
+    chmod +x /usr/bin/znetnode
 
     cd $cur_dir
     rm -f install.sh
     echo "------------------------------------------"
     echo -e "Cách sử dụng Script quản trị: "
     echo "------------------------------------------"
-    echo "zicnode              - Hiển thị Menu quản trị (nhiều tính năng)"
-    echo "zicnode start        - Khởi động zicnode"
-    echo "zicnode stop         - Dừng zicnode"
-    echo "zicnode restart      - Khởi động lại zicnode"
-    echo "zicnode status       - Xem trạng thái zicnode"
-    echo "zicnode enable       - Bật tự khởi động zicnode"
-    echo "zicnode disable      - Tắt tự khởi động zicnode"
-    echo "zicnode log          - Xem nhật ký (logs) zicnode"
-    echo "zicnode generate     - Tạo tệp cấu hình zicnode"
-    echo "zicnode add-node     - Thêm node vào VPS hiện tại"
-    echo "zicnode nodes        - Liệt kê các node đã cấu hình"
-    echo "zicnode update       - Cập nhật zicnode"
-    echo "zicnode update x.x.x - Cập nhật zicnode phiên bản chỉ định"
-    echo "zicnode install      - Cài đặt zicnode"
-    echo "zicnode uninstall    - Gỡ cài đặt zicnode"
-    echo "zicnode version      - Xem phiên bản zicnode"
+    echo "znetnode              - Hiển thị Menu quản trị (nhiều tính năng)"
+    echo "znetnode start        - Khởi động znetnode"
+    echo "znetnode stop         - Dừng znetnode"
+    echo "znetnode restart      - Khởi động lại znetnode"
+    echo "znetnode status       - Xem trạng thái znetnode"
+    echo "znetnode enable       - Bật tự khởi động znetnode"
+    echo "znetnode disable      - Tắt tự khởi động znetnode"
+    echo "znetnode log          - Xem nhật ký (logs) znetnode"
+    echo "znetnode generate     - Tạo tệp cấu hình znetnode"
+    echo "znetnode add-node     - Thêm node vào VPS hiện tại"
+    echo "znetnode nodes        - Liệt kê các node đã cấu hình"
+    echo "znetnode update       - Cập nhật znetnode"
+    echo "znetnode update x.x.x - Cập nhật znetnode phiên bản chỉ định"
+    echo "znetnode install      - Cài đặt znetnode"
+    echo "znetnode uninstall    - Gỡ cài đặt znetnode"
+    echo "znetnode version      - Xem phiên bản znetnode"
     echo "------------------------------------------"
 
     if [[ $first_install == true ]]; then
-        read -rp "Phát hiện đây là lần đầu tiên bạn cài đặt zicnode, bạn có muốn tự động tạo tệp cấu hình /etc/zicnode/config.json không? (y/n): " if_generate
+        read -rp "Phát hiện đây là lần đầu tiên bạn cài đặt znetnode, bạn có muốn tự động tạo tệp cấu hình /etc/znetnode/config.json không? (y/n): " if_generate
         if [[ "$if_generate" =~ ^[Yy]$ ]]; then
             # Thu thập các tham số tương tác, cung cấp giá trị mặc định làm ví dụ
             read -rp "Địa chỉ API của Panel [Định dạng: https://example.com/]: " api_host
@@ -416,9 +416,9 @@ EOF
             read -rp "Mã bảo mật kết nối Node (Server Token): " api_key
 
             # Tạo cấu hình (ghi đè lên mẫu có thể đã được sao chép từ gói)
-            generate_zicnode_config "$api_host" "$node_id" "$api_key"
+            generate_znetnode_config "$api_host" "$node_id" "$api_key"
         else
-            echo "${green}Đã bỏ qua tự động tạo cấu hình. Để tạo sau này, bạn có thể chạy: zicnode generate${plain}"
+            echo "${green}Đã bỏ qua tự động tạo cấu hình. Để tạo sau này, bạn có thể chạy: znetnode generate${plain}"
         fi
     fi
 }
@@ -426,4 +426,4 @@ EOF
 parse_args "$@"
 echo -e "${green}Bắt đầu cài đặt...${plain}"
 install_base
-install_zicnode "$VERSION_ARG"
+install_znetnode "$VERSION_ARG"

@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ZicBoard/ZicNode/common/counter"
-	"github.com/ZicBoard/ZicNode/common/rate"
-	"github.com/ZicBoard/ZicNode/limiter"
+	"github.com/trantuan668/znetnode/common/counter"
+	"github.com/trantuan668/znetnode/common/rate"
+	"github.com/trantuan668/znetnode/limiter"
 
 	logrus "github.com/sirupsen/logrus"
 
@@ -620,7 +620,7 @@ func logConnectionDrop(reason, action, tag, user, ip string, destination net.Des
 		reason = "unknown"
 	}
 	fields := logrus.Fields{
-		"event":  "zicnode_disconnect",
+		"event":  "znetnode_disconnect",
 		"reason": reason,
 		"action": action,
 	}
@@ -645,12 +645,12 @@ func logConnectionDrop(reason, action, tag, user, ip string, destination net.Des
 	if info.AliveIP != 0 || info.Reason == limiter.RejectDeviceLimitExceeded {
 		fields["alive_ip"] = info.AliveIP
 	}
-	logrus.WithFields(fields).Error("connection dropped by zicnode")
+	logrus.WithFields(fields).Error("connection dropped by znetnode")
 }
 
 func logRouteDrop(reason, inboundTag, outboundTag string, destination net.Destination) {
 	fields := logrus.Fields{
-		"event":  "zicnode_disconnect",
+		"event":  "znetnode_disconnect",
 		"reason": reason,
 		"action": "close_connection",
 	}

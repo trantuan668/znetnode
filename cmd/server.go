@@ -13,12 +13,12 @@ import (
 	"syscall"
 	"time"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
-	reloadEvent "github.com/ZicBoard/ZicNode/common/reload"
-	"github.com/ZicBoard/ZicNode/conf"
-	"github.com/ZicBoard/ZicNode/core"
-	"github.com/ZicBoard/ZicNode/limiter"
-	"github.com/ZicBoard/ZicNode/node"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
+	reloadEvent "github.com/trantuan668/znetnode/common/reload"
+	"github.com/trantuan668/znetnode/conf"
+	"github.com/trantuan668/znetnode/core"
+	"github.com/trantuan668/znetnode/limiter"
+	"github.com/trantuan668/znetnode/node"
 	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 )
@@ -30,7 +30,7 @@ var (
 
 var serverCommand = cobra.Command{
 	Use:   "server",
-	Short: "Run ZicNode server",
+	Short: "Run ZNetNode server",
 	Run:   serverHandle,
 	Args:  cobra.NoArgs,
 }
@@ -38,7 +38,7 @@ var serverCommand = cobra.Command{
 func init() {
 	serverCommand.PersistentFlags().
 		StringVarP(&config, "config", "c",
-			"/etc/zicnode/config.json", "config file path")
+			"/etc/znetnode/config.json", "config file path")
 	serverCommand.PersistentFlags().
 		BoolVarP(&watch, "watch", "w",
 			true, "watch file path change")
@@ -112,14 +112,14 @@ func serverHandle(_ *cobra.Command, _ []string) {
 		case ev := <-reloadCh:
 			startedAt := time.Now()
 			fields := reloadEventFields(ev)
-			fields["event"] = "zicnode_disconnect"
+			fields["event"] = "znetnode_disconnect"
 			fields["action"] = "reload_begin"
 			fields["active_links"] = current.ActiveLinkCount()
 			log.WithFields(fields).Error("reload begin, active links will disconnect")
 			outcome, err := reload(config, &current, ev)
 			if err != nil {
 				failedFields := reloadEventFields(ev)
-				failedFields["event"] = "zicnode_reload"
+				failedFields["event"] = "znetnode_reload"
 				failedFields["result"] = "failed"
 				failedFields["duration_ms"] = time.Since(startedAt).Milliseconds()
 				failedFields["err"] = err
@@ -134,7 +134,7 @@ func serverHandle(_ *cobra.Command, _ []string) {
 				continue
 			}
 			successFields := reloadEventFields(ev)
-			successFields["event"] = "zicnode_reload"
+			successFields["event"] = "znetnode_reload"
 			successFields["result"] = "success"
 			if outcome != nil {
 				successFields["result"] = outcome.result

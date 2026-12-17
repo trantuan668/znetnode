@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
 	coreConf "github.com/xtls/xray-core/infra/conf"
 )
 

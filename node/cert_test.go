@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
 )
 
 func TestCertSHAFormats(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 )
 
 var command = &cobra.Command{
-	Use: "zicnode",
+	Use: "znetnode",
 }
 
 func Run() {

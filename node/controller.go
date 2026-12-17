@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
-	"github.com/ZicBoard/ZicNode/common/task"
-	"github.com/ZicBoard/ZicNode/conf"
-	"github.com/ZicBoard/ZicNode/core"
-	"github.com/ZicBoard/ZicNode/limiter"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
+	"github.com/trantuan668/znetnode/common/task"
+	"github.com/trantuan668/znetnode/conf"
+	"github.com/trantuan668/znetnode/core"
+	"github.com/trantuan668/znetnode/limiter"
 	log "github.com/sirupsen/logrus"
 )
 

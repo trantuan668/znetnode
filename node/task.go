@@ -5,10 +5,10 @@ import (
 	"errors"
 	"time"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
-	"github.com/ZicBoard/ZicNode/common/reload"
-	"github.com/ZicBoard/ZicNode/common/task"
-	vCore "github.com/ZicBoard/ZicNode/core"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
+	"github.com/trantuan668/znetnode/common/reload"
+	"github.com/trantuan668/znetnode/common/task"
+	vCore "github.com/trantuan668/znetnode/core"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -69,7 +69,7 @@ func (c *Controller) nodeInfoMonitor(ctx context.Context) (err error) {
 		newFingerprint := newN.CoreFingerprint()
 		if newFingerprint != c.nodeFingerprint {
 			log.WithFields(log.Fields{
-				"event":  "zicnode_disconnect",
+				"event":  "znetnode_disconnect",
 				"reason": reload.ReasonNodeConfigChanged,
 				"action": "request_reload",
 				"tag":    c.tag,

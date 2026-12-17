@@ -10,14 +10,14 @@ script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 config_file=$(mktemp)
 trap 'rm -f "$config_file" "${config_file}.bak"' EXIT
 
-eval "$(sed -n '/^list_nodes() {/,/^}/p' "${script_dir}/zicnode.sh")"
-eval "$(sed -n '/^add_node() {/,/^}/p' "${script_dir}/zicnode.sh")"
+eval "$(sed -n '/^list_nodes() {/,/^}/p' "${script_dir}/znetnode.sh")"
+eval "$(sed -n '/^add_node() {/,/^}/p' "${script_dir}/znetnode.sh")"
 
 red=""
 green=""
 yellow=""
 plain=""
-export ZICNODE_CONFIG_FILE="$config_file"
+export ZNETNODE_CONFIG_FILE="$config_file"
 
 cat > "$config_file" <<'EOF'
 {"Log":{"Level":"error"},"Nodes":[{"ApiHost":"https://panel.example.com/","NodeID":1,"ApiKey":"first-secret","Timeout":15}]}
@@ -26,7 +26,7 @@ EOF
 api_key='a"b\c&$special'
 
 curl() {
-    printf '%s' '{"protocol":"vless","base_config":{"panel":"zicboard","node_type":"zicnode"}}'
+    printf '%s' '{"protocol":"vless","base_config":{"panel":"zicboard","node_type":"znetnode"}}'
 }
 
 restart() {

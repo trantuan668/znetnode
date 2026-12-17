@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
 	"github.com/xtls/xray-core/common/net"
 	"github.com/xtls/xray-core/core"
 	"github.com/xtls/xray-core/features/inbound"

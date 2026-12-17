@@ -3,8 +3,8 @@ package core
 import (
 	"testing"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
-	_ "github.com/ZicBoard/ZicNode/core/distro/all"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
+	_ "github.com/trantuan668/znetnode/core/distro/all"
 )
 
 const (

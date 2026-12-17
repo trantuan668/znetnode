@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
-	reloadEvent "github.com/ZicBoard/ZicNode/common/reload"
-	"github.com/ZicBoard/ZicNode/conf"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
+	reloadEvent "github.com/trantuan668/znetnode/common/reload"
+	"github.com/trantuan668/znetnode/conf"
 )
 
 func TestRuntimeSignatureIgnoresLogAndRuntimeOnlyBaseConfig(t *testing.T) {
@@ -16,7 +16,7 @@ func TestRuntimeSignatureIgnoresLogAndRuntimeOnlyBaseConfig(t *testing.T) {
 
 	logOnly := cloneConfig(baseConfig)
 	logOnly.LogConfig.Level = "debug"
-	logOnly.LogConfig.Output = "/tmp/zicnode.log"
+	logOnly.LogConfig.Output = "/tmp/znetnode.log"
 	logOnly.LogConfig.Access = "/tmp/access.log"
 	if got := buildRuntimeSignature(logOnly, baseInfos); got != baseSignature {
 		t.Fatalf("log-only config changed runtime signature: got %q want %q", got, baseSignature)

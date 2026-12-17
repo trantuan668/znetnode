@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	panel "github.com/ZicBoard/ZicNode/api/zicboard"
+	panel "github.com/trantuan668/znetnode/api/zicboard"
 	"github.com/xtls/xray-core/core"
 	coreConf "github.com/xtls/xray-core/infra/conf"
 )
@@ -71,7 +71,7 @@ func warpFailPolicy(info *panel.NodeInfo) string {
 
 func warpOutboundTag(info *panel.NodeInfo) string {
 	if info == nil || strings.TrimSpace(info.Tag) == "" {
-		return "warp-zicnode"
+		return "warp-znetnode"
 	}
 	return "warp-" + info.Tag
 }
@@ -349,9 +349,9 @@ func saveWarpSidecar(info *panel.NodeInfo, runtimeConfig *warpRuntimeConfig) err
 }
 
 func warpSidecarPath(info *panel.NodeInfo) string {
-	dir := strings.TrimSpace(os.Getenv("ZICNODE_WARP_DIR"))
+	dir := strings.TrimSpace(os.Getenv("ZNETNODE_WARP_DIR"))
 	if dir == "" {
-		dir = filepath.Join(string(os.PathSeparator), "etc", "zicnode", "warp")
+		dir = filepath.Join(string(os.PathSeparator), "etc", "znetnode", "warp")
 	}
 	hashInput := warpPanelIdentity(info)
 	hash := sha256.Sum256([]byte(hashInput))
@@ -359,12 +359,12 @@ func warpSidecarPath(info *panel.NodeInfo) string {
 	if info != nil {
 		nodeID = info.Id
 	}
-	return filepath.Join(dir, hex.EncodeToString(hash[:])[:12]+"-zicnode-"+strconv.Itoa(nodeID)+".json")
+	return filepath.Join(dir, hex.EncodeToString(hash[:])[:12]+"-znetnode-"+strconv.Itoa(nodeID)+".json")
 }
 
 func warpPanelIdentity(info *panel.NodeInfo) string {
 	if info == nil {
-		return "zicnode"
+		return "znetnode"
 	}
 	tag := strings.TrimSpace(info.Tag)
 	if strings.HasPrefix(tag, "[") {
@@ -375,7 +375,7 @@ func warpPanelIdentity(info *panel.NodeInfo) string {
 	if tag != "" {
 		return tag
 	}
-	return "zicnode"
+	return "znetnode"
 }
 
 func validWarpDomainStrategy(value string) bool {
