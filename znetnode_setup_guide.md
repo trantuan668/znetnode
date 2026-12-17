@@ -21,7 +21,7 @@ Mã khóa bí mật dùng để xác thực và mã hóa luồng dữ liệu tru
 ### 1.3. Mã số nhận dạng Node (Node ID)
 Bạn cần tạo mới một bản ghi Node trên giao diện quản trị để cấp phát ID:
 *   *Cách tạo:* Truy cập Admin ZicBoard -> **Quản lý Node** -> **Thêm Node**.
-*   *Loại Node (Type):* Chọn giao thức kết nối là `znetnode`.
+*   *Loại Node (Type):* Chọn giao thức kết nối là `zicnode` (tên loại node phía panel).
 *   *Nhận ID:* Sau khi lưu cấu hình, hệ thống sẽ cấp một ID dạng số nguyên cho Node của bạn (ví dụ: `1`, `2`, `3`...). Vui lòng ghi nhớ ID này.
 
 ---

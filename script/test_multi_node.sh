@@ -26,7 +26,7 @@ EOF
 api_key='a"b\c&$special'
 
 curl() {
-    printf '%s' '{"protocol":"vless","base_config":{"panel":"zicboard","node_type":"znetnode"}}'
+    printf '%s' '{"protocol":"vless","base_config":{"panel":"zicboard","node_type":"zicnode"}}'
 }
 
 restart() {

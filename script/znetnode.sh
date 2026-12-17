@@ -763,7 +763,7 @@ add_node() {
         --data-urlencode "token@-" 2>/dev/null)
     if ! printf '%s' "$response" | jq -e '
         .base_config.panel == "zicboard" and
-        .base_config.node_type == "znetnode" and
+        .base_config.node_type == "zicnode" and
         (.protocol | type == "string")
     ' >/dev/null 2>&1; then
         echo -e "${red}Không xác thực được node với ZicBoard, cấu hình không thay đổi.${plain}"
