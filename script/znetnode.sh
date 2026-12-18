@@ -523,7 +523,7 @@ warp_status() {
 }
 
 update_shell() {
-    wget -O /usr/bin/znetnode -N --no-check-certificate https://raw.githubusercontent.com/${repo}/main/script/znetnode.sh
+    wget -O /usr/bin/znetnode -N https://raw.githubusercontent.com/${repo}/main/script/znetnode.sh
     if [[ $? != 0 ]]; then
         echo ""
         echo -e "${red}Tải xuống script thất bại, vui lòng kiểm tra kết nối tới GitHub${plain}"
@@ -659,6 +659,7 @@ generate_znetnode_config() {
     ]
 }
 EOF
+        chmod 600 /etc/znetnode/config.json
         echo -e "${green}Đã tạo xong tệp cấu hình ZNetNode, đang khởi động lại dịch vụ...${plain}"
         if [[ x"${release}" == x"alpine" ]]; then
             service znetnode restart
@@ -832,7 +833,6 @@ show_usage() {
     echo "znetnode enable       - Bật tự khởi động znetnode"
     echo "znetnode disable      - Tắt tự khởi động znetnode"
     echo "znetnode log          - Xem nhật ký (logs) znetnode"
-    echo "znetnode x25519       - Tạo khóa x25519"
     echo "znetnode generate     - Tạo tệp cấu hình znetnode"
     echo "znetnode add-node     - Thêm node vào VPS hiện tại"
     echo "znetnode nodes        - Liệt kê các node đã cấu hình"
@@ -843,6 +843,7 @@ show_usage() {
     echo "znetnode version      - Xem phiên bản znetnode"
     echo "znetnode warp         - Kiểm tra trạng thái WARP"
     echo "znetnode warp_status  - Kiểm tra trạng thái WARP"
+    echo "znetnode open_ports   - Mở toàn bộ cổng tường lửa (tương đương mục 14 trong menu)"
     echo "------------------------------------------"
 }
 
@@ -917,7 +918,9 @@ if [[ $# -gt 0 ]]; then
         "version") check_install 0 && show_znetnode_version 0 ;;
         "warp") check_install 0 && warp_status 0 ;;
         "warp_status") check_install 0 && warp_status 0 ;;
+        "open_ports") open_ports ;;
         "update_shell") update_shell ;;
+        "help"|-h|--help) show_usage ;;
         *) show_usage
     esac
 else

@@ -1,12 +1,8 @@
-# Normalize line endings: scripts/config in repo and working tree use LF on every OS.
-* text=auto
-*.sh text eol=lf
-*.go text eol=lf
-*.md text eol=lf
-*.proto text eol=lf
-*.yml text eol=lf
-*.yaml text eol=lf
-*.json text eol=lf
-Makefile text eol=lf
-Dockerfile text eol=lf
-NOTICE text eol=lf
+# Normalize line endings: every text file uses LF in the repo and working tree
+# (important for bash scripts copied to Linux). Binary assets are marked explicit.
+* text=auto eol=lf
+*.exe binary
+*.png binary
+*.jpg binary
+*.dat binary
+*.zip binary

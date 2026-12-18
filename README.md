@@ -1,8 +1,12 @@
 # ZNetNode
 
-Backend node cho panel **ZicBoard**, dựa trên xray-core đã chỉnh sửa. Đây là bản riêng
-của `trantuan668`, phát triển từ dự án upstream [ZicNode](https://github.com/kutycma/zicnode)
+Backend node cho panel **ZicBoard V3**, dựa trên xray-core đã chỉnh sửa. Đây là bản riêng của
+`trantuan668`, phát triển từ dự án upstream [ZicNode](https://github.com/kutycma/zicnode)
 (MPL-2.0) — xem `NOTICE` và `LICENSE`.
+
+- Hướng dẫn cài đặt & vận hành chi tiết: [`znetnode_setup_guide.md`](znetnode_setup_guide.md)
+- Hỗ trợ giao thức: `shadowsocks`, `vmess`, `vless`, `trojan`, `tuic`, `hysteria2`, `anytls`
+- Yêu cầu: Linux 64-bit (x86_64/arm64), root, systemd/OpenRC, không chạy trong Docker theo script quản trị.
 
 ## Tương thích panel
 
@@ -10,25 +14,42 @@ ZNetNode giữ nguyên hợp đồng API với ZicBoard (đã kiểm chứng v�
 
 - `node_type=zicnode` (giữ nguyên tên loại node phía panel)
 - `GET  /api/v3/server/config`
-- `GET  /api/v3/server/UniProxy/user`
+- `GET  /api/v3/server/UniProxy/user` (msgpack + ETag)
 - `POST /api/v3/server/UniProxy/push`
 - `POST /api/v3/server/UniProxy/alive`
 - `POST /api/v3/server/UniProxy/cert/report`
 
-## Cài đặt (Linux VPS)
+Trong Admin ZicBoard luôn chọn **loại node `zicnode`** khi tạo node cho ZNetNode.
+
+## Cài đặt nhanh (Linux VPS, root)
 
 ```bash
-wget -N https://raw.githubusercontent.com/trantuan668/znetnode/main/script/install.sh
-bash install.sh --api-host https://panel.example.com/ --node-id 1 --api-key <server_token>
-znetnode status
-znetnode log
+wget -N https://raw.githubusercontent.com/trantuan668/znetnode/main/script/install.sh && \
+bash install.sh --api-host https://panel.example.com/ --node-id 1 --api-key <SERVER_TOKEN>
 ```
 
-Cấu hình mặc định: `/etc/znetnode/config.json`
+Cài tương tác:
+
+```bash
+wget -N https://raw.githubusercontent.com/trantuan668/znetnode/main/script/install.sh && bash install.sh
+```
+
+Quản trị sau khi cài:
+
+```bash
+znetnode              # menu tương tác (0-16)
+znetnode status | start | stop | restart | log | update
+znetnode add-node     # thêm node thứ 2 vào cùng VPS
+znetnode nodes        # liệt kê node (ApiKey được che)
+znetnode open_ports   # mở toàn bộ cổng (tắt firewall) — chỉ dùng khi cần
+znetnode help
+```
+
+Cấu hình mặc định: `/etc/znetnode/config.json` (quyền `600`).
 
 ```json
 {
-  "Log": { "Level": "info", "Output": "", "Access": "" },
+  "Log": { "Level": "error", "Output": "", "Access": "" },
   "Nodes": [
     { "ApiHost": "https://panel.example.com/", "NodeID": 1, "ApiKey": "SERVER_TOKEN", "Timeout": 15 }
   ]
@@ -47,7 +68,7 @@ GOEXPERIMENT=jsonv2 go build -trimpath \
   -o build/znetnode .
 ```
 
-Hoặc dùng `make build` / `make build-all` (xem `Makefile`). CI release nằm ở
+Hoặc `make build` / `make build-all` / `make test` (xem `Makefile`). CI phát hành nằm ở
 `.github/workflows/release.yml` (asset `znetnode-<os>-<arch>.zip` + `.dgst`).
 
 Windows (PowerShell):
@@ -70,12 +91,18 @@ D:\web\tools\go\bin\go.exe build -trimpath -ldflags "-s -w" -o build\znetnode.ex
 | `limiter/` | Giới hạn kết nối/tốc độ |
 | `script/` | `install.sh`, `znetnode.sh` (menu quản trị), `test_multi_node.sh` |
 
+## Tính năng cần core đóng của panel
+
+Cấu hình `Reality (tls=2)`, `xhttp`, `encryption`, `ECH`, `anytls` do panel xử lý qua binary
+`zicboard-core` (RPC nội bộ). ZNetNode chỉ tiêu thụ cấu hình panel gửi về; các cấu hình
+`vless/vmess/trojan/shadowsocks` + TLS thường hoạt động hoàn toàn bằng mã nguồn mở.
+
 ## Ghi chú sở hữu & phát triển
 
 - **License:** MPL-2.0 (kế thừa từ upstream). Được sửa và dùng thương mại; khi phân phối
-  bản đã sửa phải công bố mã nguồn các file đã sửa.
+  bản đã sửa phải công bố mã nguồn các file đã sửa. Xem `LICENSE` và `NOTICE`.
 - **Quy ước khi sửa:** không đổi `node_type=zicnode` và các đường dẫn `/api/v3/server/*`
   nếu muốn giữ tương thích panel hiện tại.
-- **Nhánh:** `main` — commit đầu tiên sau rebrand nên tách rõ khỏi upstream để dễ merge
-  bản vá sau này.
-- Tài liệu cấu hình chi tiết: `znetnode_setup_guide.md`.
+- **Upstream:** `git remote -v` — `origin` là repo này, `upstream` trỏ về `kutycma/zicnode`
+  để tham chiếu/merge bản vá gốc.
+- **Nhánh:** `main` — commit rebrand tách khỏi lịch sử upstream để dễ theo dõi thay đổi.

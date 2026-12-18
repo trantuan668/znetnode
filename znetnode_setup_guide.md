@@ -1,119 +1,133 @@
-# HƯỚNG DẪN CẤU HÌNH & KẾT NỐI ZNETNODE VỚI ZICBOARD V3
+# HƯỚNG DẪN CÀI ĐẶT & VẬN HÀNH ZNETNODE VỚI ZICBOARD V3
 
-Tài liệu này cung cấp hướng dẫn chi tiết từng bước bằng tiếng Việt để cấu hình kết nối ứng dụng đầu cuối **ZNetNode** (chạy trên VPS Backend) với bảng điều khiển **ZicBoard V3** (Panel quản lý đăng ký dịch vụ của bạn).
+Tài liệu này hướng dẫn từng bước cài đặt **ZNetNode** (backend node chạy trên VPS Linux) và kết nối với panel **ZicBoard V3**.
 
----
-
-## 1. THÔNG TIN CHUẨN BỊ TỪ TRANG QUẢN TRỊ ZICBOARD (PANEL)
-
-Trước khi tiến hành cài đặt trên VPS Backend, bạn cần đăng nhập vào trang quản trị **ZicBoard** của mình để lấy các thông số xác thực quan trọng sau đây:
-
-### 1.1. Địa chỉ API Host
-Là URL dùng để truy cập vào trang quản trị ZicBoard của bạn.
-*   *Định dạng:* `https://your-panel-domain.com/`
-*   *Lưu ý:* Vui lòng đảm bảo ghi chính xác giao thức `https://` và có dấu `/` ở cuối đường dẫn.
-
-### 1.2. Khóa bảo mật giao tiếp (Server Token / Node Key)
-Mã khóa bí mật dùng để xác thực và mã hóa luồng dữ liệu truyền tải giữa ZNetNode và ZicBoard.
-*   *Cách lấy:* Truy cập trang Admin ZicBoard -> **Cài đặt hệ thống** -> **Cài đặt Node**.
-*   *Tên biến trong cơ sở dữ liệu:* Được lưu tự động trong file `/config/zicboard.php` dưới khóa `'server_token'`.
-
-### 1.3. Mã số nhận dạng Node (Node ID)
-Bạn cần tạo mới một bản ghi Node trên giao diện quản trị để cấp phát ID:
-*   *Cách tạo:* Truy cập Admin ZicBoard -> **Quản lý Node** -> **Thêm Node**.
-*   *Loại Node (Type):* Chọn giao thức kết nối là `zicnode` (tên loại node phía panel).
-*   *Nhận ID:* Sau khi lưu cấu hình, hệ thống sẽ cấp một ID dạng số nguyên cho Node của bạn (ví dụ: `1`, `2`, `3`...). Vui lòng ghi nhớ ID này.
+- Mã nguồn: <https://github.com/trantuan668/znetnode>
+- Giấy phép: MPL-2.0 (xem `LICENSE`, `NOTICE`) — phát triển từ dự án upstream [ZicNode](https://github.com/kutycma/zicnode)
 
 ---
 
-## 2. TIẾN HÀNH CÀI ĐẶT & THIẾT LẬP TRÊN VPS BACKEND
+## 1. YÊU CẦU HỆ THỐNG
 
-Hãy truy cập vào VPS Backend của bạn bằng quyền SSH (người dùng `root`) và lựa chọn một trong các phương thức cài đặt tự động bên dưới:
+- VPS Linux **64-bit** (x86_64 hoặc arm64), quyền `root`.
+- Hệ điều hành được script hỗ trợ: Ubuntu ≥ 16, Debian ≥ 8, CentOS/Rocky/Alma/Oracle ≥ 7, Arch Linux, Alpine.
+- `systemd` (hoặc OpenRC với Alpine) — script quản trị không áp dụng cho Docker.
+- Mở cổng inbound của node trên firewall (cổng khai báo trong bản ghi node trên panel).
+- Panel ZicBoard V3 truy cập được qua HTTPS.
 
-### Phương pháp A: Cài đặt nhanh kèm tham số cấu hình (Khuyên Dùng)
+---
 
-Phương pháp này tự động thực hiện tải xuống, giải nén và cấu hình ZNetNode chỉ trong 1 dòng lệnh mà không yêu cầu nhập thủ công bất kỳ câu hỏi nào:
+## 2. LẤY THÔNG TIN TỪ PANEL ZICBOARD
+
+Đăng nhập trang quản trị ZicBoard và chuẩn bị 3 thông số:
+
+### 2.1. Địa chỉ API Host
+URL truy cập panel, **có dấu `/` ở cuối**, ví dụ: `https://panel.example.com/`.
+Script sẽ tự thêm `/` nếu thiếu khi dùng `znetnode add-node`.
+
+### 2.2. Server Token (ApiKey)
+Khóa bí mật dùng chung để xác thực node với panel.
+
+- Lấy tại: **Admin → Cài đặt hệ thống → Cài đặt Node** (trường `server_token`).
+- Trên server panel, giá trị được lưu trong `config/zicboard.php` dưới khóa `'server_token'`.
+- Nếu chưa có, tạo chuỗi ngẫu nhiên dài (ví dụ 48 ký tự hex) rồi lưu cài đặt.
+
+### 2.3. Node ID và bản ghi Node
+1. Vào **Admin → Quản lý máy chủ → Thêm Node**.
+2. **Loại Node:** chọn **`zicnode`** (bắt buộc — đây là loại node của ZNetNode).
+   Không chọn `VMess`/`VLess`/`Trojan`/`Shadowsocks` legacy (các loại đó dùng cho backend UniProxy/V2bZ).
+3. Giao thức hỗ trợ: `shadowsocks`, `vmess`, `vless`, `trojan`, `tuic`, `hysteria2`, `anytls`.
+4. Nhập `host` (IP/domain khách kết nối), `server_port` (cổng lắng nghe), giao thức, TLS/network nếu cần, rồi lưu.
+5. Hệ thống cấp **Node ID** (số nguyên: `1`, `2`, `3`…).
+
+> **Lưu ý về core đóng của panel:** cấu hình không dùng tính năng được bảo vệ
+> (ví dụ `vless/vmess/trojan/shadowsocks` + TLS thường, `network` `tcp/ws/grpc`) sẽ chạy hoàn toàn bằng mã nguồn mở.
+> Các cấu hình `Reality (tls=2)`, `xhttp`, `encryption`, `ECH`, `anytls` cần binary `zicboard-core` cài trên panel.
+
+---
+
+## 3. CÀI ĐẶT TRÊN VPS
+
+SSH vào VPS bằng `root` và chọn một trong các cách sau.
+
+### Cách A — Cài nhanh không tương tác (khuyên dùng)
 
 ```bash
-wget -N https://raw.githubusercontent.com/trantuan668/znetnode/main/script/install.sh && bash install.sh --api-host <Địa_chỉ_API_ZicBoard> --node-id <ID_Node> --api-key <Mã_Server_Token>
+wget -N https://raw.githubusercontent.com/trantuan668/znetnode/main/script/install.sh && \
+bash install.sh --api-host https://panel.example.com/ --node-id 1 --api-key <SERVER_TOKEN>
 ```
 
-*Ví dụ thực tế:*
+Ví dụ:
 ```bash
-wget -N https://raw.githubusercontent.com/trantuan668/znetnode/main/script/install.sh && bash install.sh --api-host https://panel.example.com/ --node-id 1 --api-key mysecrettoken123
+wget -N https://raw.githubusercontent.com/trantuan668/znetnode/main/script/install.sh && \
+bash install.sh --api-host https://panel.example.com/ --node-id 1 --api-key mysecrettoken123
 ```
 
----
+### Cách B — Cài tương tác
 
-### Phương pháp B: Cài đặt tương tác từng bước
-
-Nếu bạn chạy lệnh cài đặt tiêu chuẩn:
 ```bash
 wget -N https://raw.githubusercontent.com/trantuan668/znetnode/main/script/install.sh && bash install.sh
 ```
 
-Hệ thống sẽ tải phiên bản mới nhất và đưa ra các câu hỏi tương tác bằng tiếng Việt sau đây (đã được dịch toàn bộ từ tiếng Trung):
+Script hỏi lần lượt:
 
-1.  **Hỏi:** *Phát hiện đây là lần đầu tiên bạn cài đặt znetnode, bạn có muốn tự động tạo tệp cấu hình /etc/znetnode/config.json không? (y/n):* 
-    *   👉 Gõ **`y`** và nhấn **Enter**.
-2.  **Hỏi:** *Địa chỉ API của Panel [Định dạng: https://example.com/]:*
-    *   👉 Nhập địa chỉ tên miền Panel của bạn (ví dụ: `https://panel.example.com/`) rồi nhấn **Enter**.
-3.  **Hỏi:** *ID của Node:*
-    *   👉 Nhập ID số nguyên của Node (ví dụ: `1`) rồi nhấn **Enter**.
-4.  **Hỏi:** *Mã bảo mật kết nối Node (Server Token):*
-    *   👉 Dán khóa **Server Token** của bạn vào và nhấn **Enter**.
+1. *Phát hiện đây là lần đầu tiên bạn cài đặt znetnode, bạn có muốn tự động tạo tệp cấu hình `/etc/znetnode/config.json` không? (y/n):* → gõ `y`
+2. *Địa chỉ API của Panel [Định dạng: https://example.com/]:* → nhập `https://panel.example.com/`
+3. *ID của Node:* → nhập Node ID (ví dụ `1`)
+4. *Mã bảo mật kết nối Node (Server Token):* → dán Server Token
+
+### Cách C — Chỉ định phiên bản cụ thể
+
+Tham số vị trí đầu tiên là tag phiên bản (ví dụ `v0.1.7`):
+
+```bash
+bash install.sh v0.1.7 --api-host https://panel.example.com/ --node-id 1 --api-key <SERVER_TOKEN>
+```
+
+Xem trợ giúp: `bash install.sh --help`
+
+### Vị trí sau khi cài đặt
+
+| Thành phần | Đường dẫn |
+|---|---|
+| Binary | `/usr/local/znetnode/znetnode` |
+| Cấu hình | `/etc/znetnode/config.json` (quyền `600`) |
+| Geo data | `/etc/znetnode/geoip.dat`, `/etc/znetnode/geosite.dat` |
+| Service | `/etc/systemd/system/znetnode.service` (Alpine: `/etc/init.d/znetnode`) |
+| Script quản trị | `/usr/bin/znetnode` |
+| Log | `journalctl -u znetnode.service` |
 
 ---
 
-## 3. LỆNH QUẢN TRỊ NHANH TRÊN VPS
-
-Sau khi hoàn tất cài đặt, script sẽ tự động cấu hình dịch vụ chạy ngầm của hệ thống (`znetnode.service` thông qua `systemd`). Bạn có thể sử dụng các lệnh trực quan sau để điều khiển và quản trị Node:
-
-*   **Menu quản trị đầy đủ tính năng:**
-    ```bash
-    znetnode
-    ```
-    *Gõ `znetnode` để mở Menu đồ họa trực quan tiếng Việt hỗ trợ sửa cấu hình, bật/tắt tự khởi động, mở toàn bộ cổng VPS, gỡ cài đặt v.v.*
-
-*   **Khởi động dịch vụ:** `znetnode start`
-*   **Dừng dịch vụ:** `znetnode stop`
-*   **Khởi động lại dịch vụ:** `znetnode restart`
-*   **Xem trạng thái chi tiết:** `znetnode status`
-*   **Xem logs lỗi thời gian thực:** `znetnode log`
-*   **Thêm Node vào VPS hiện tại:** `znetnode add-node`
-*   **Liệt kê các Node đã cấu hình:** `znetnode nodes`
-*   **Mở toàn bộ cổng mạng (Tường lửa):** `znetnode open_ports` (Hữu ích khi bạn bị chặn kết nối từ bên ngoài).
-
-### 3.1. Chạy nhiều Node trên cùng một VPS
-
-ZNetNode hỗ trợ nhiều Node trong cùng một tiến trình và cùng một `znetnode.service`. Trên ZicBoard, hãy tạo Node thứ hai với `NodeID` và cổng lắng nghe khác Node đầu tiên, sau đó chạy:
+## 4. KIỂM TRA SAU CÀI ĐẶT
 
 ```bash
-znetnode add-node
-znetnode nodes
+znetnode status        # trạng thái service
+znetnode version       # phiên bản đang chạy
+znetnode log           # xem log thực tế (Ctrl+C để thoát)
+znetnode nodes         # liệt kê node đã cấu hình (ApiKey được che)
 ```
 
-Lệnh `add-node` sẽ xác thực Node với panel, sao lưu `/etc/znetnode/config.json`, thêm phần tử mới vào `Nodes[]` và tự phục hồi cấu hình cũ nếu dịch vụ không khởi động lại được. Lệnh `nodes` luôn che `ApiKey` khi hiển thị.
+Log khởi động thành công có dạng:
 
-Cấu hình sau khi thêm Node thứ hai có dạng:
+```text
+ZNetNode v0.1.7 (A ZicBoard backend based on modified xray-core)
+level=info msg=Got nodes info from server
+level=info msg=Added 1 new users tag=[https://panel.example.com/]-vless:1
+level=info msg=Nodes started
+```
+
+Trên panel: bản ghi node phải hiển thị hoạt động; tạo gói + user + subscription rồi lấy link đăng ký ở trang người dùng để test kết nối.
+
+### Cấu hình mẫu `/etc/znetnode/config.json`
 
 ```json
 {
-  "Log": {
-    "Level": "error",
-    "Output": "",
-    "Access": ""
-  },
+  "Log": { "Level": "error", "Output": "", "Access": "" },
   "Nodes": [
     {
       "ApiHost": "https://panel.example.com/",
       "NodeID": 1,
-      "ApiKey": "SERVER_TOKEN",
-      "Timeout": 15
-    },
-    {
-      "ApiHost": "https://panel.example.com/",
-      "NodeID": 2,
       "ApiKey": "SERVER_TOKEN",
       "Timeout": 15
     }
@@ -121,24 +135,148 @@ Cấu hình sau khi thêm Node thứ hai có dạng:
 }
 ```
 
-Hai Node không được dùng cùng cổng lắng nghe trên cùng địa chỉ IP. Nếu hai Node thuộc hai panel khác nhau nhưng trùng `NodeID`, hãy cấu hình đường dẫn certificate riêng để tránh dùng chung tệp `node-<id>.cer` và `node-<id>.key`.
+- `Log.Level`: `error` (mặc định), `info`, `debug`.
+- `Log.Output` / `Log.Access`: đường dẫn file log nếu muốn ghi ra file.
+- `Timeout`: giây (mặc định 15). `RetryCount`: số lần thử lại (mặc định 1).
 
 ---
 
-## 4. QUY TRÌNH HOẠT ĐỘNG VÀ KHẮC PHỤC SỰ CỐ (TROUBLESHOOTING)
+## 5. LỆNH QUẢN TRỊ
 
-### 4.1. Quy trình kết nối diễn ra như thế nào?
-1.  **Handshake Cấu Hình:** ZNetNode khởi động -> Gửi yêu cầu GET đến `/api/v3/server/config` để lấy cấu hình (IP, Cổng, Giao thức, Chứng chỉ TLS).
-2.  **Kéo Danh Sách User:** ZNetNode định kỳ gọi GET đến `/api/v3/server/UniProxy/user` để tải danh sách các mã UUID người dùng khả dụng.
-3.  **Đẩy Dữ Liệu:** Định kỳ, ZNetNode đẩy thống kê lưu lượng tiêu dùng của khách hàng qua POST đến `/api/v3/server/UniProxy/push` và đẩy IP đang hoạt động qua POST đến `/api/v3/server/UniProxy/alive`.
+Gõ `znetnode` (không tham số) để mở menu tương tác:
 
-### 4.2. Các lỗi kết nối thường gặp
-*   **Lỗi `missing base_config from ZicBoard` hoặc `token is error`:**
-    *   👉 *Nguyên nhân:* Token kết nối bạn nhập trên VPS không khớp với Server Token trong cài đặt Admin ZicBoard.
-    *   👉 *Cách sửa:* Chạy lệnh `znetnode` -> chọn phím `0` để sửa cấu hình, kiểm tra kỹ xem Token đã chính xác chưa, sau đó lưu lại để hệ thống tự khởi động lại.
-*   **Lỗi `unsupport protocol: hysteria`:**
-    *   👉 *Nguyên nhân:* znetnode chỉ hỗ trợ giao thức hiện đại `hysteria2`. Trong phần thêm node trên Admin Panel của bạn, bạn đã chọn nhầm giao thức phiên bản cũ `hysteria` (v1).
-    *   👉 *Cách sửa:* Sửa lại giao thức của Node trên Admin Panel thành `hysteria2` hoặc `vless`/`vmess`/`trojan` rồi restart lại node trên VPS.
-*   **Không kết nối được, Logs báo lỗi Timeout:**
-    *   👉 *Nguyên nhân:* Tường lửa của VPS chặn cổng giao tiếp hoặc Panel của bạn chặn kết nối đến.
-    *   👉 *Cách sửa:* Chạy lệnh `znetnode` -> chọn chức năng `14` để tự động dọn sạch quy tắc tường lửa và mở các cổng trên VPS.
+| Mục | Chức năng |
+|---|---|
+| 0 | Sửa cấu hình `config.json` |
+| 1 / 2 / 3 | Cài đặt / Cập nhật / Gỡ cài đặt |
+| 4 / 5 / 6 | Khởi động / Dừng / Khởi động lại |
+| 7 / 8 | Xem trạng thái / Xem log |
+| 9 / 10 | Bật / Tắt tự khởi động cùng hệ thống |
+| 11 | Xem phiên bản |
+| 12 | Cập nhật script quản trị |
+| 13 | Tạo tệp cấu hình (hỏi ApiHost, NodeID, Server Token) |
+| 14 | Mở toàn bộ cổng mạng của VPS (tắt firewall — chỉ dùng khi cần) |
+| 15 | Kiểm tra trạng thái WARP |
+| 16 | Thoát |
+
+Dùng trực tiếp bằng tham số:
+
+```text
+znetnode start | stop | restart | status | enable | disable | log
+znetnode generate      - Tạo tệp cấu hình
+znetnode add-node      - Thêm node vào VPS hiện tại
+znetnode nodes         - Liệt kê node
+znetnode update        - Cập nhật bản mới nhất
+znetnode update v0.1.7 - Cài phiên bản chỉ định
+znetnode install | uninstall
+znetnode version
+znetnode warp | warp_status   - Kiểm tra WARP
+znetnode open_ports    - Mở toàn bộ cổng tường lửa (như mục 14)
+znetnode help          - Hiển thị trợ giúp
+```
+
+---
+
+## 6. CHẠY NHIỀU NODE TRÊN CÙNG MỘT VPS
+
+ZNetNode hỗ trợ nhiều node trong cùng một tiến trình và cùng một service. Với mỗi node bổ sung:
+
+1. Tạo bản ghi node mới trên ZicBoard (loại `zicnode`, `NodeID` khác, cổng lắng nghe khác).
+2. Trên VPS chạy:
+
+```bash
+znetnode add-node
+znetnode nodes
+```
+
+`add-node` sẽ:
+- Kiểm tra node trùng (`ApiHost` + `NodeID`) trước khi thêm.
+- Gọi thử `GET {ApiHost}/api/v3/server/config?node_type=zicnode&node_id=...` để xác thực token với panel.
+- Sao lưu `/etc/znetnode/config.json` thành `.bak`, thêm phần tử vào `Nodes[]`, khởi động lại dịch vụ.
+- Tự phục hồi cấu hình cũ (và báo lỗi) nếu khởi động lại thất bại.
+- `znetnode nodes` luôn che `ApiKey` (chỉ hiện 4 ký tự đầu/cuối).
+
+Ví dụ sau khi thêm node thứ hai:
+
+```json
+{
+  "Log": { "Level": "error", "Output": "", "Access": "" },
+  "Nodes": [
+    { "ApiHost": "https://panel.example.com/", "NodeID": 1, "ApiKey": "SERVER_TOKEN", "Timeout": 15 },
+    { "ApiHost": "https://panel.example.com/", "NodeID": 2, "ApiKey": "SERVER_TOKEN", "Timeout": 15 }
+  ]
+}
+```
+
+Lưu ý:
+- Hai node không được dùng cùng cổng trên cùng địa chỉ IP.
+- Nếu hai node thuộc hai panel khác nhau nhưng trùng `NodeID`, cấu hình đường dẫn chứng chỉ riêng để tránh ghi đè `node-<id>.cer` / `node-<id>.key`.
+
+---
+
+## 7. QUY TRÌNH KẾT NỐI & XỬ LÝ SỰ CỐ
+
+### 7.1. Quy trình kết nối
+
+1. **Lấy cấu hình:** `GET /api/v3/server/config?node_type=zicnode&node_id=<id>&token=<token>`
+2. **Lấy danh sách user:** `GET /api/v3/server/UniProxy/user` (hỗ trợ msgpack + ETag — không tải lại khi không đổi).
+3. **Báo traffic:** `POST /api/v3/server/UniProxy/push` — dữ liệu dạng `{ "<subscription_id>": [upload, download] }`.
+4. **Báo IP online:** `POST /api/v3/server/UniProxy/alive`.
+5. **Báo trạng thái chứng chỉ ACME (nếu bật auto TLS):** `POST /api/v3/server/UniProxy/cert/report`.
+
+### 7.2. Lỗi thường gặp
+
+| Lỗi trong log | Nguyên nhân | Cách sửa |
+|---|---|---|
+| `missing base_config from ZicBoard` | Panel trả về dữ liệu không đúng định dạng ZicBoard (sai URL, sai panel, hoặc chưa cấu hình `server_token`). | Kiểm tra `ApiHost` đúng panel ZicBoard, có `/` cuối. |
+| `token is error` / `token is null` (panel trả) | `ApiKey` không khớp `server_token` của panel. | Chạy `znetnode` → mục `0` sửa `config.json`, hoặc sửa trực tiếp `ApiKey`; khởi động lại. |
+| `server is not exist` / `Máy chủ không tồn tại` | `NodeID` chưa tồn tại trên panel. | Tạo node trên panel hoặc sửa lại `NodeID`. |
+| `unsupported node type "x": expected zicnode` | Bản ghi node chọn sai loại (ví dụ chọn VMess/VLess legacy). | Sửa/xoá và tạo node loại `zicnode`. |
+| `unsupported panel "x": ZNetNode only connects to ZicBoard` | Panel không phải ZicBoard. | Dùng đúng panel ZicBoard V3. |
+| `unsupport protocol: hysteria` | Node dùng giao thức cũ `hysteria` (v1). | Đổi sang `hysteria2` (hoặc `vless`/`vmess`/`trojan`/`shadowsocks`/`tuic`/`anytls`). |
+| `start runtime failed ... bind: address already in use` | Cổng inbound bị tiến trình khác chiếm (hoặc 2 node trùng cổng). | Đổi cổng hoặc dừng tiến trình đang giữ cổng. |
+| `Load config file failed` | `config.json` sai cú pháp JSON hoặc sai đường dẫn. | Kiểm tra bằng `jq . /etc/znetnode/config.json`. |
+| Không kết nối được, log Timeout | Firewall VPS chặn cổng hoặc panel không truy cập được. | Mở đúng cổng inbound; chỉ dùng `znetnode open_ports` khi thật cần vì lệnh này tắt toàn bộ firewall (ufw/firewalld/iptables). |
+| `znetnode log` không có gì | Service chưa chạy hoặc chưa cài. | `znetnode status`, `znetnode install`. |
+
+---
+
+## 8. BẢO MẬT & VẬN HÀNH
+
+- Bảo vệ `Server Token` như mật khẩu root; không đưa lên git/chat/log công khai.
+- File cấu hình được tạo với quyền `600` (chỉ root đọc). Nếu tự tạo thủ công: `chmod 600 /etc/znetnode/config.json`.
+- Luôn dùng HTTPS cho `ApiHost`.
+- Hạn chế dùng `znetnode open_ports` / mục 14: lệnh này **tắt toàn bộ firewall** (firewalld, ufw, iptables). Trên production chỉ mở cổng inbound cần thiết.
+- Nên đổi `server_token` định kỳ và xoay lại token nếu nghi lộ.
+- Theo dõi log bằng `journalctl -u znetnode.service` hoặc cấu hình `Log.Output`.
+
+---
+
+## 9. CẬP NHẬT, GỠ CÀI ĐẶT
+
+```bash
+znetnode update          # cập nhật bản mới nhất từ GitHub Releases
+znetnode update v0.1.7   # cài đúng phiên bản
+znetnode uninstall       # gỡ service, binary, cấu hình (/etc/znetnode)
+```
+
+Ghi chú: `znetnode update` tải `install.sh` từ nhánh `main` của repo rồi chạy lại quy trình cài đặt; cấu hình `/etc/znetnode/config.json` được giữ nguyên.
+
+---
+
+## 10. PHÁT TRIỂN & GIẤY PHÉP
+
+- Yêu cầu build: Go 1.26.x (`go.mod` khai báo `go 1.26.1`) và `GOEXPERIMENT=jsonv2`.
+
+```bash
+GOEXPERIMENT=jsonv2 go build -trimpath \
+  -ldflags "-X 'github.com/trantuan668/znetnode/cmd.version=v0.1.7' -s -w -buildid=" \
+  -o build/znetnode .
+```
+
+Hoặc `make build`, `make test`. CI phát hành nằm ở `.github/workflows/release.yml`
+(asset `znetnode-<os>-<arch>.zip` + file `.dgst`).
+
+- Giấy phép **MPL-2.0**: được sửa và dùng thương mại; khi phân phối bản đã sửa phải công bố mã nguồn các file đã sửa.
+- Khi nâng cấp, **không đổi** các chuỗi giao thức với panel: `node_type=zicnode` và các đường dẫn `/api/v3/server/*`, `/api/v3/server/UniProxy/*`.
+- Upstream tham chiếu: <https://github.com/kutycma/zicnode> (`git fetch upstream` để lấy bản vá gốc).

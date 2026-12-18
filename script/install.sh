@@ -243,6 +243,7 @@ generate_znetnode_config() {
     ]
 }
 EOF
+        chmod 600 /etc/znetnode/config.json
         echo -e "${green}Đã tạo xong tệp cấu hình ZNetNode, đang khởi động lại dịch vụ...${plain}"
         if [[ x"${release}" == x"alpine" ]]; then
             service znetnode restart
@@ -403,6 +404,8 @@ EOF
     echo "znetnode install      - Cài đặt znetnode"
     echo "znetnode uninstall    - Gỡ cài đặt znetnode"
     echo "znetnode version      - Xem phiên bản znetnode"
+    echo "znetnode warp         - Kiểm tra trạng thái WARP"
+    echo "znetnode open_ports   - Mở toàn bộ cổng tường lửa"
     echo "------------------------------------------"
 
     if [[ $first_install == true ]]; then
