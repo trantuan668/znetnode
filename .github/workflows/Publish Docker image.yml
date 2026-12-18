@@ -12,6 +12,11 @@ env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository_owner }}/znetnode
 
+permissions:
+  actions: read
+  contents: read
+  packages: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
