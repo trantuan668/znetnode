@@ -52,6 +52,19 @@ SSH vào VPS bằng `root` và chọn một trong các cách sau.
 
 ### Cách A — Cài nhanh không tương tác (khuyên dùng)
 
+Từ kho phát hành riêng (khuyến nghị, có xác minh SHA256):
+
+```bash
+curl -fsSL https://releases.example.com/znetnode/scripts/install.sh | \
+  bash -s -- --release-base-url https://releases.example.com/znetnode \
+  --api-host https://panel.example.com/ --node-id 1 --api-key <SERVER_TOKEN>
+```
+
+Nếu script trên kho đã được bake sẵn URL (tạo bằng `-default-base-url`), có thể
+bỏ `--release-base-url`. Xem quy trình tạo kho riêng tại `docs/RELEASE.md`.
+
+Hoặc dùng GitHub Releases làm kênh dự phòng (asset cần có `.zip.sha256`):
+
 ```bash
 wget -N https://raw.githubusercontent.com/trantuan668/znetnode/main/script/install.sh && \
 bash install.sh --api-host https://panel.example.com/ --node-id 1 --api-key <SERVER_TOKEN>
@@ -92,7 +105,8 @@ Xem trợ giúp: `bash install.sh --help`
 |---|---|
 | Binary | `/usr/local/znetnode/znetnode` |
 | Cấu hình | `/etc/znetnode/config.json` (quyền `600`) |
-| Geo data | `/etc/znetnode/geoip.dat`, `/etc/znetnode/geosite.dat` |
+| Geo data | `/etc/znetnode/geoip.dat`, `/etc/znetnode/geosite.dat` (và `/usr/local/znetnode/`) |
+| Cấu hình kho phát hành (nếu dùng mirror) | `/etc/znetnode/release.conf` (quyền `600`) |
 | Service | `/etc/systemd/system/znetnode.service` (Alpine: `/etc/init.d/znetnode`) |
 | Script quản trị | `/usr/bin/znetnode` |
 | Log | `journalctl -u znetnode.service` |
@@ -255,27 +269,39 @@ Lưu ý:
 ## 9. CẬP NHẬT, GỠ CÀI ĐẶT
 
 ```bash
-znetnode update          # cập nhật bản mới nhất từ GitHub Releases
+znetnode update          # cập nhật bản mới nhất từ kho đã cấu hình (mirror hoặc GitHub)
 znetnode update v0.1.7   # cài đúng phiên bản
 znetnode uninstall       # gỡ service, binary, cấu hình (/etc/znetnode)
 ```
 
-Ghi chú: `znetnode update` tải `install.sh` từ nhánh `main` của repo rồi chạy lại quy trình cài đặt; cấu hình `/etc/znetnode/config.json` được giữ nguyên.
+Ghi chú:
+
+- `install.sh` và `znetnode update` tự xác minh SHA256 trước khi thay binary; nếu
+  tải/xác minh/giải nén lỗi thì bản đang chạy không bị ảnh hưởng.
+- Khi cập nhật, `/etc/znetnode/config.json` được giữ nguyên. Nếu bản mới không
+  khởi động được, script tự phục hồi binary + geo cũ và restart lại bản cũ.
+- Kho phát hành riêng được lưu trong `/etc/znetnode/release.conf` (hoặc biến môi
+  trường `ZNETNODE_RELEASE_BASE_URL`). Nếu chưa cấu hình, script dùng GitHub
+  Releases dự phòng.
 
 ---
 
 ## 10. PHÁT TRIỂN & GIẤY PHÉP
 
 - Yêu cầu build: Go 1.26.x (`go.mod` khai báo `go 1.26.1`) và `GOEXPERIMENT=jsonv2`.
+  Dependency Go đã vendor trong `vendor/`, geo data pin trong `assets/geo/`.
 
 ```bash
-GOEXPERIMENT=jsonv2 go build -trimpath \
+GOPROXY=off GOEXPERIMENT=jsonv2 go build -mod=vendor -trimpath \
   -ldflags "-X 'github.com/trantuan668/znetnode/cmd.version=v0.1.7' -s -w -buildid=" \
   -o build/znetnode .
 ```
 
-Hoặc `make build`, `make test`. CI phát hành nằm ở `.github/workflows/release.yml`
-(asset `znetnode-<os>-<arch>.zip` + file `.dgst`).
+Hoặc `make build`, `make test`. Tạo bộ phát hành riêng (zip + SHA256 + manifest
++ script) bằng `go run -mod=vendor ./tools/releaser -version <tag> -out dist
+-default-base-url https://releases.example.com/znetnode`; chi tiết xem
+`docs/RELEASE.md`. CI phát hành dự phòng nằm ở `.github/workflows/release.yml`
+(asset `znetnode-<os>-<arch>.zip` + `.zip.sha256` + `.dgst`).
 
 - Giấy phép **MPL-2.0**: được sửa và dùng thương mại; khi phân phối bản đã sửa phải công bố mã nguồn các file đã sửa.
 - Khi nâng cấp, **không đổi** các chuỗi giao thức với panel: `node_type=zicnode` và các đường dẫn `/api/v3/server/*`, `/api/v3/server/UniProxy/*`.

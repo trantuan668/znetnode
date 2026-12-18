@@ -23,7 +23,16 @@ Trong Admin ZicBoard luôn chọn **loại node `zicnode`** khi tạo node cho Z
 
 ## Cài đặt nhanh (Linux VPS, root)
 
+Khuyến nghị dùng kho phát hành riêng (xem [`docs/RELEASE.md`](docs/RELEASE.md)),
+hoặc dùng GitHub Releases làm kênh dự phòng.
+
 ```bash
+# Từ kho phát hành riêng (có kiểm tra SHA256)
+curl -fsSL https://releases.example.com/znetnode/scripts/install.sh | \
+  bash -s -- --release-base-url https://releases.example.com/znetnode \
+  --api-host https://panel.example.com/ --node-id 1 --api-key <SERVER_TOKEN>
+
+# Hoặc từ GitHub Releases (asset cần có .sha256)
 wget -N https://raw.githubusercontent.com/trantuan668/znetnode/main/script/install.sh && \
 bash install.sh --api-host https://panel.example.com/ --node-id 1 --api-key <SERVER_TOKEN>
 ```
@@ -33,6 +42,11 @@ Cài tương tác:
 ```bash
 wget -N https://raw.githubusercontent.com/trantuan668/znetnode/main/script/install.sh && bash install.sh
 ```
+
+Kho phát hành riêng được lưu vào `/etc/znetnode/release.conf` (quyền `600`) và
+được dùng lại cho `znetnode update` / `znetnode update_shell`. Installer luôn
+xác minh SHA256 trước khi thay binary, giữ nguyên cấu hình và tự phục hồi bản cũ
+nếu bản mới không khởi động được.
 
 Quản trị sau khi cài:
 
@@ -58,24 +72,36 @@ Cấu hình mặc định: `/etc/znetnode/config.json` (quyền `600`).
 
 Service: `znetnode.service` — binary `/usr/local/znetnode/znetnode`, CLI `/usr/bin/znetnode`.
 
-## Build từ source
+## Build từ source & phát hành
 
 Yêu cầu Go 1.26.x (`go.mod` khai báo `go 1.26.1`) và `GOEXPERIMENT=jsonv2`.
+Dependency Go đã được vendor trong `vendor/`; geo data được pin trong
+`assets/geo/`, nên có thể build offline:
 
 ```bash
-GOEXPERIMENT=jsonv2 go build -trimpath \
+GOPROXY=off GOEXPERIMENT=jsonv2 go build -mod=vendor -trimpath \
   -ldflags "-X 'github.com/trantuan668/znetnode/cmd.version=v0.1.7' -s -w -buildid=" \
   -o build/znetnode .
 ```
 
-Hoặc `make build` / `make build-all` / `make test` (xem `Makefile`). CI phát hành nằm ở
-`.github/workflows/release.yml` (asset `znetnode-<os>-<arch>.zip` + `.dgst`).
+Hoặc `make build` / `make build-all` / `make test` (xem `Makefile`).
+
+Tạo bộ phát hành riêng (zip + SHA256 + manifest + script) bằng công cụ Go:
+
+```bash
+go run -mod=vendor ./tools/releaser -version v0.1.8-own1 -out dist \
+  -default-base-url https://releases.example.com/znetnode
+```
+
+Xem hướng dẫn đầy đủ tại [`docs/RELEASE.md`](docs/RELEASE.md). CI phát hành
+(GitHub Releases dự phòng) nằm ở `.github/workflows/release.yml` (asset
+`znetnode-<os>-<arch>.zip` + `.zip.sha256` + `.dgst`).
 
 Windows (PowerShell):
 
 ```powershell
 $env:GOEXPERIMENT='jsonv2'
-D:\web\tools\go\bin\go.exe build -trimpath -ldflags "-s -w" -o build\znetnode.exe .
+D:\web\tools\go\bin\go.exe build -mod=vendor -trimpath -ldflags "-s -w" -o build\znetnode.exe .
 ```
 
 ## Cấu trúc mã nguồn
@@ -90,6 +116,10 @@ D:\web\tools\go\bin\go.exe build -trimpath -ldflags "-s -w" -o build\znetnode.ex
 | `common/` | Tiện ích: counter traffic, crypt, ratelimit, task, systime |
 | `limiter/` | Giới hạn kết nối/tốc độ |
 | `script/` | `install.sh`, `znetnode.sh` (menu quản trị), `test_multi_node.sh` |
+| `assets/geo/` | Geo data pin sẵn (`geoip.dat`, `geosite.dat`, `SHA256SUMS`) |
+| `tools/releaser/` | Công cụ build/đóng gói kho phát hành riêng |
+| `vendor/` | Dependency Go đã vendor (build offline) |
+| `docs/RELEASE.md` | Quy trình phát hành, kho riêng, checksum & rollback |
 
 ## Tính năng cần core đóng của panel
 
@@ -106,3 +136,5 @@ Cấu hình `Reality (tls=2)`, `xhttp`, `encryption`, `ECH`, `anytls` do panel x
 - **Upstream:** `git remote -v` — `origin` là repo này, `upstream` trỏ về `kutycma/zicnode`
   để tham chiếu/merge bản vá gốc.
 - **Nhánh:** `main` — commit rebrand tách khỏi lịch sử upstream để dễ theo dõi thay đổi.
+- **Phát hành riêng:** xem [`docs/RELEASE.md`](docs/RELEASE.md) — build offline bằng
+  `vendor/`, geo pin trong `assets/geo/`, installer kiểm tra SHA256 + rollback.

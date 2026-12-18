@@ -20,5 +20,6 @@ quick_update.sh
 # build output
 /build/
 build_assets/
+/dist/
 *.exe
 *.dgst

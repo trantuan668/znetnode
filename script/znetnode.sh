@@ -6,7 +6,12 @@ yellow='\033[0;33m'
 plain='\033[0m'
 
 cur_dir=$(pwd)
-repo="trantuan668/znetnode"
+repo="${ZNETNODE_GITHUB_REPO:-trantuan668/znetnode}"
+RELEASE_CONF="/etc/znetnode/release.conf"
+RELEASE_BASE_URL=""
+RELEASE_BASE_URL_RESOLVED=false
+# Optional default mirror baked in by tools/releaser (-default-base-url).
+DEFAULT_RELEASE_BASE_URL=""
 
 # check root
 [[ $EUID -ne 0 ]] && echo -e "${red}Lỗi:${plain} Bắt buộc phải sử dụng người dùng root để chạy script này!\n" && exit 1
@@ -107,8 +112,128 @@ before_show_menu() {
     show_menu
 }
 
+resolve_release_base_url() {
+    if [[ "$RELEASE_BASE_URL_RESOLVED" == true ]]; then
+        return 0
+    fi
+    local base=""
+    if [[ -n "${ZNETNODE_RELEASE_BASE_URL:-}" ]]; then
+        base="$ZNETNODE_RELEASE_BASE_URL"
+    elif [[ -f "$RELEASE_CONF" ]]; then
+        base=$(sed -n 's/^[[:space:]]*\(export[[:space:]]\+\)\?ZNETNODE_RELEASE_BASE_URL=//p' "$RELEASE_CONF" | tail -n1 | tr -d '\r' | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//")
+    elif [[ -n "$DEFAULT_RELEASE_BASE_URL" ]]; then
+        base="$DEFAULT_RELEASE_BASE_URL"
+    fi
+    base="${base%/}"
+    if [[ -n "$base" && ! "$base" =~ ^https?://[^[:space:]]+$ ]]; then
+        echo -e "${red}URL kho phát hành không hợp lệ: ${base}. Cần URL http(s) đầy đủ.${plain}" >&2
+        return 1
+    fi
+    RELEASE_BASE_URL="$base"
+    RELEASE_BASE_URL_RESOLVED=true
+    return 0
+}
+
+compute_sha256() {
+    local file="$1"
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$file" | awk '{print $1}'
+    elif command -v shasum >/dev/null 2>&1; then
+        shasum -a 256 "$file" | awk '{print $1}'
+    elif command -v openssl >/dev/null 2>&1; then
+        openssl dgst -sha256 "$file" 2>/dev/null | awk '{print $NF}'
+    else
+        return 1
+    fi
+}
+
+lookup_sha256_from_sums() {
+    local sums_file="$1"
+    local file_name="$2"
+    awk -v name="$file_name" '
+        {
+            sub(/\r$/, "", $0)
+            fname = $2
+            sub(/^\*/, "", fname)
+            if (fname == name) {
+                print tolower($1)
+                exit
+            }
+        }
+    ' "$sums_file"
+}
+
+verify_sha256() {
+    local file="$1"
+    local expected="$2"
+    local label="$3"
+    local actual
+    expected=$(printf '%s' "$expected" | tr 'A-F' 'a-f' | tr -d '\r\n ')
+    if [[ ! "$expected" =~ ^[0-9a-f]{64}$ ]]; then
+        echo -e "${red}Không có checksum SHA256 hợp lệ cho ${label}${plain}" >&2
+        return 1
+    fi
+    if ! actual=$(compute_sha256 "$file"); then
+        echo -e "${red}Không tìm thấy công cụ tính SHA256 (sha256sum/shasum/openssl)${plain}" >&2
+        return 1
+    fi
+    actual=$(printf '%s' "$actual" | tr 'A-F' 'a-f' | tr -d '\r\n ')
+    if [[ "$actual" != "$expected" ]]; then
+        echo -e "${red}Xác minh SHA256 thất bại cho ${label}${plain}" >&2
+        return 1
+    fi
+    return 0
+}
+
+fetch_shell_script() {
+    local name="$1"
+    local dest="$2"
+    if [[ -n "$RELEASE_BASE_URL" ]]; then
+        local base="${RELEASE_BASE_URL}/scripts"
+        local sums_file="${dest}.sums"
+        local expected
+        if ! curl -fsSL --retry 3 --retry-delay 1 --connect-timeout 15 --max-time 60 -o "$sums_file" "${base}/SHA256SUMS"; then
+            echo -e "${red}Không tải được ${base}/SHA256SUMS${plain}" >&2
+            return 1
+        fi
+        if ! curl -fsSL --retry 3 --retry-delay 1 --connect-timeout 15 --max-time 60 -o "$dest" "${base}/${name}"; then
+            echo -e "${red}Không tải được ${base}/${name}${plain}" >&2
+            return 1
+        fi
+        expected=$(lookup_sha256_from_sums "$sums_file" "$name")
+        rm -f "$sums_file"
+        if [[ -z "$expected" ]]; then
+            echo -e "${red}Thiếu checksum SHA256 cho ${name}${plain}" >&2
+            return 1
+        fi
+        verify_sha256 "$dest" "$expected" "$name"
+    else
+        local url="https://raw.githubusercontent.com/${repo}/main/script/${name}"
+        if ! curl -fsSL --retry 3 --retry-delay 1 --connect-timeout 15 --max-time 60 -o "$dest" "$url"; then
+            echo -e "${red}Không tải được ${url}${plain}" >&2
+            return 1
+        fi
+    fi
+}
+
+run_install_script() {
+    if ! resolve_release_base_url; then
+        return 1
+    fi
+    local tmp status
+    tmp=$(mktemp /tmp/znetnode-install-script.XXXXXX) || return 1
+    if ! fetch_shell_script "install.sh" "$tmp"; then
+        rm -f "$tmp"
+        return 1
+    fi
+    bash "$tmp" "$@"
+    status=$?
+    rm -f "$tmp"
+    return $status
+}
+
 install() {
-    bash <(curl -Ls https://raw.githubusercontent.com/${repo}/main/script/install.sh)
+    run_install_script
     if [[ $? == 0 ]]; then
         if [[ $# == 0 ]]; then
             start
@@ -119,12 +244,17 @@ install() {
 }
 
 update() {
+    local version=""
     if [[ $# == 0 ]]; then
         echo && echo -n -e "Nhập phiên bản chỉ định (mặc định là mới nhất): " && read version
     else
         version=$2
     fi
-    bash <(curl -Ls https://raw.githubusercontent.com/${repo}/main/script/install.sh) $version
+    if [[ -n "$version" ]]; then
+        run_install_script "$version"
+    else
+        run_install_script
+    fi
     if [[ $? == 0 ]]; then
         echo -e "${green}Cập nhật hoàn tất, đã tự động khởi động lại znetnode, vui lòng dùng lệnh 'znetnode log' để xem nhật ký hoạt động${plain}"
         exit
@@ -523,15 +653,28 @@ warp_status() {
 }
 
 update_shell() {
-    wget -O /usr/bin/znetnode -N https://raw.githubusercontent.com/${repo}/main/script/znetnode.sh
-    if [[ $? != 0 ]]; then
-        echo ""
-        echo -e "${red}Tải xuống script thất bại, vui lòng kiểm tra kết nối tới GitHub${plain}"
+    if ! resolve_release_base_url; then
         before_show_menu
-    else
-        chmod +x /usr/bin/znetnode
-        echo -e "${green}Nâng cấp script thành công, vui lòng chạy lại script${plain}" && exit 0
+        return 1
     fi
+    local tmp target_tmp
+    tmp=$(mktemp /tmp/znetnode-shell.XXXXXX) || return 1
+    if ! fetch_shell_script "znetnode.sh" "$tmp"; then
+        rm -f "$tmp"
+        echo ""
+        echo -e "${red}Tải xuống script thất bại, vui lòng kiểm tra kết nối tới kho phát hành${plain}"
+        before_show_menu
+        return 1
+    fi
+    target_tmp="/usr/bin/.znetnode.new.$$"
+    if ! cp "$tmp" "$target_tmp" || ! chmod +x "$target_tmp" || ! mv -f "$target_tmp" /usr/bin/znetnode; then
+        rm -f "$tmp" "$target_tmp"
+        echo -e "${red}Không thể thay thế /usr/bin/znetnode${plain}"
+        before_show_menu
+        return 1
+    fi
+    rm -f "$tmp"
+    echo -e "${green}Nâng cấp script thành công, vui lòng chạy lại script${plain}" && exit 0
 }
 
 # 0: running, 1: not running, 2: not installed

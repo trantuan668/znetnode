@@ -10,6 +10,9 @@ Modifications made in this repository relative to the upstream project:
   default config/runtime paths under /etc/znetnode, log event names).
 - Go module path: github.com/trantuan668/znetnode
 - Build/packaging targets and release asset names for this repository.
+- Self-contained release tooling: vendored Go dependencies (vendor/), pinned geo
+  data (assets/geo/), SHA256-verified installer with staged updates/rollback,
+  and configurable self-hosted release mirror.
 
 Wire compatibility is intentionally preserved: the panel API contract
 (node_type=zicnode, /api/v3/server/config, /api/v3/server/UniProxy/*)

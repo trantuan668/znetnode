@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Existing release tag to upload assets to (for example: v0.1.0)"
+        description: "Existing release tag to upload assets to (for example: v0.1.7-own2)"
         required: false
         type: string
   push:
@@ -14,6 +14,9 @@ on:
       - "**/*.go"
       - "go.mod"
       - "go.sum"
+      - "vendor/**"
+      - "assets/geo/**"
+      - "script/**"
       - ".github/workflows/release.yml"
   pull_request:
     types: [opened, synchronize, reopened]
@@ -21,6 +24,9 @@ on:
       - "**/*.go"
       - "go.mod"
       - "go.sum"
+      - "vendor/**"
+      - "assets/geo/**"
+      - "script/**"
       - ".github/workflows/release.yml"
   release:
     types: [published]
@@ -28,6 +34,8 @@ on:
 jobs:
 
   build:
+    permissions:
+      contents: write
     strategy:
       matrix:
         # Include amd64 on all platforms.
@@ -53,17 +61,12 @@ jobs:
             goarch: arm
             goarm: 5
           # END Linux ARM 5 6 7
-          # BEGIN Android ARM 8
-          - goos: android
-            goarch: arm64
-          # END Android ARM 8
-          # BEGIN Other architectures
-          # BEGIN riscv64 & ARM64
+          # BEGIN Linux ARM64/riscv64
           - goos: linux
             goarch: arm64
           - goos: linux
             goarch: riscv64
-          # END riscv64 & ARM64
+          # END Linux ARM64/riscv64
           # BEGIN MIPS
           - goos: linux
             goarch: mips64
@@ -91,7 +94,6 @@ jobs:
           - goos: linux
             goarch: s390x
           # END S390X
-          # END Other architectures
       fail-fast: false
 
     runs-on: ubuntu-latest
@@ -102,7 +104,7 @@ jobs:
       CGO_ENABLED: 0
     steps:
       - name: Checkout codebase
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Show workflow information
         id: get_filename
         run: |
@@ -111,13 +113,10 @@ jobs:
           echo "ASSET_NAME=$_NAME" >> $GITHUB_OUTPUT
           echo "ASSET_NAME=$_NAME" >> $GITHUB_ENV
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: '1.26.1'
 
-      - name: Get project dependencies
-        run: |
-          go mod download
       - name: Get release version
         if: ${{ github.event_name == 'release' }}
         run: |
@@ -130,13 +129,13 @@ jobs:
         run: |
           echo "version: $version"
           mkdir -p build_assets
-          GOEXPERIMENT=jsonv2 go build -v -o build_assets/znetnode -trimpath -ldflags "-X 'github.com/trantuan668/znetnode/cmd.version=$version' -s -w -buildid="
+          GOEXPERIMENT=jsonv2 go build -mod=vendor -v -o build_assets/znetnode -trimpath -ldflags "-X 'github.com/trantuan668/znetnode/cmd.version=$version' -s -w -buildid="
 
       - name: Build Mips softfloat ZNetNode
         if: matrix.goarch == 'mips' || matrix.goarch == 'mipsle'
         run: |
           echo "version: $version"
-          GOEXPERIMENT=jsonv2 GOMIPS=softfloat go build -v -o build_assets/znetnode_softfloat -trimpath -ldflags "-X 'github.com/trantuan668/znetnode/cmd.version=$version' -s -w -buildid="
+          GOEXPERIMENT=jsonv2 GOMIPS=softfloat go build -mod=vendor -v -o build_assets/znetnode_softfloat -trimpath -ldflags "-X 'github.com/trantuan668/znetnode/cmd.version=$version' -s -w -buildid="
       - name: Rename Windows ZNetNode
         if: matrix.goos == 'windows'
         run: |
@@ -146,14 +145,9 @@ jobs:
         run: |
           cp ${GITHUB_WORKSPACE}/README.md ./build_assets/README.md
           cp ${GITHUB_WORKSPACE}/LICENSE ./build_assets/LICENSE
-          LIST=('geoip' 'geosite')
-          for i in "${LIST[@]}"
-          do
-            DOWNLOAD_URL="https://raw.githubusercontent.com/Loyalsoldier/v2ray-rules-dat/release/${i}.dat"
-            FILE_NAME="${i}.dat"
-            echo -e "Downloading ${DOWNLOAD_URL}..."
-            curl -L "${DOWNLOAD_URL}" -o ./build_assets/${FILE_NAME}
-          done
+          cp ${GITHUB_WORKSPACE}/NOTICE ./build_assets/NOTICE
+          cp ${GITHUB_WORKSPACE}/assets/geo/geoip.dat ./build_assets/geoip.dat
+          cp ${GITHUB_WORKSPACE}/assets/geo/geosite.dat ./build_assets/geosite.dat
       - name: Create ZIP archive
         shell: bash
         run: |
@@ -167,21 +161,20 @@ jobs:
           do
             openssl dgst -$METHOD $FILE | sed 's/([^)]*)//g' >>$DGST
           done
+          sha256sum "$FILE" | awk '{print $1}' > "$FILE.sha256"
       - name: Change the name
         run: |
           mv build_assets znetnode-$ASSET_NAME
       - name: Upload files to Artifacts
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: znetnode-${{ steps.get_filename.outputs.ASSET_NAME }}
           path: |
             ./znetnode-${{ steps.get_filename.outputs.ASSET_NAME }}/*
       - name: Upload binaries to release
-        uses: svenstaro/upload-release-action@v2
         if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: ./znetnode-${{ steps.get_filename.outputs.ASSET_NAME }}.zip*
-          tag: ${{ github.event.release.tag_name || inputs.release_tag }}
-          file_glob: true
-          overwrite: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        run: |
+          gh release upload "$RELEASE_TAG" ./znetnode-${ASSET_NAME}.zip* --clobber
